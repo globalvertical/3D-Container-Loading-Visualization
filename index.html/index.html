@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.2, user-scalable=yes, viewport-fit=cover">
+  <title id="pageTitle">智能集装箱装载3D · 真实物理堆叠</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/" } }
+  </script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Inter', sans-serif; background: #EFF2F5; color: #111827; line-height:1.5; -webkit-font-smoothing:antialiased; }
+    .app-container { max-width:1600px; margin:0 auto; padding:20px; }
+    .header { background: linear-gradient(135deg, #0B1E3F 0%, #1A3A6B 45%, #2563EB 100%); color:white; padding:24px 28px; border-radius:28px; margin-bottom:22px; box-shadow:0 12px 28px rgba(0,0,0,0.25); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+    .brand-logo { width:72px; height:72px; border-radius:18px; object-fit:cover; background:rgba(255,255,255,0.08); padding:4px; flex-shrink:0; box-shadow:0 4px 14px rgba(0,0,0,0.3); }
+    .header-left { display:flex; align-items:center; gap:18px; flex:1; min-width:260px; }
+    .header-text { flex:1; }
+    .header h1 { font-size:26px; font-weight:800; display:flex; align-items:center; gap:10px; }
+    .header p { opacity:0.9; margin-top:6px; font-size:14px; }
+    .lang-switch { display:flex; gap:4px; background: rgba(255,255,255,0.18); border-radius:40px; padding:4px; backdrop-filter:blur(6px); }
+    .lang-btn { background:transparent; border:none; color:rgba(255,255,255,0.75); font-weight:700; padding:8px 18px; border-radius:36px; cursor:pointer; font-size:13px; transition:0.2s; font-family:inherit; letter-spacing:0.4px; }
+    .lang-btn.active { background:white; color:#1E3A8A; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+    .main-layout { display:grid; grid-template-columns:420px 1fr; gap:22px; margin-bottom:22px; }
+    @media (max-width:1100px) { .main-layout { grid-template-columns:1fr; } }
+    .card { background:white; border-radius:26px; padding:24px; box-shadow:0 8px 24px rgba(0,0,0,0.04); border:1px solid #E5E7EB; }
+    .card-title { font-size:18px; font-weight:700; color:#1E3A8A; border-left:5px solid #2563EB; padding-left:16px; margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+    .input-group { margin-bottom:16px; }
+    label { font-weight:600; font-size:13px; color:#374151; display:block; margin-bottom:4px; }
+    input, select { width:100%; padding:12px 14px; border:2px solid #E5E7EB; border-radius:18px; font-size:14px; font-family:inherit; transition:0.2s; background:#FAFBFC; }
+    input:focus, select:focus { border-color:#2563EB; outline:none; box-shadow:0 0 0 3px rgba(37,99,235,0.15); background:#fff; }
+    .dim-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:4px; }
+    .dim-grid div { text-align:center; font-size:11px; color:#6B7280; margin-top:2px; font-weight:500; }
+    .volume-badge { background:#EEF2FF; padding:12px; border-radius:16px; text-align:center; margin:14px 0; font-weight:600; font-size:13px; color:#1E40AF; }
+    .button-group { display:flex; gap:8px; margin:16px 0 12px; flex-wrap:wrap; }
+    .btn { padding:10px 16px; border-radius:40px; font-weight:600; border:none; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:1; font-size:13px; white-space:nowrap; font-family:inherit; }
+    .btn-primary { background:#2563EB; color:white; } .btn-primary:hover { background:#1D4ED8; }
+    .btn-secondary { background:#10B981; color:white; } .btn-secondary:hover { background:#059669; }
+    .btn-outline { background:white; border:2px solid #D1D5DB; color:#374151; } .btn-outline:hover { background:#F9FAFB; border-color:#2563EB; }
+    .product-list { max-height:350px; overflow-y:auto; margin-top:14px; scroll-behavior:smooth; }
+    .product-card { background:#F9FAFB; border-radius:18px; padding:14px 16px; margin-bottom:8px; border-left:5px solid #2563EB; display:flex; justify-content:space-between; align-items:center; }
+    .product-card:hover { background:#F0F4FF; }
+    .product-info { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; font-size:13px; }
+    .product-color-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; border:1px solid rgba(0,0,0,0.2); }
+    .product-name { font-weight:700; }
+    .product-dims { font-family:monospace; color:#4B5563; background:#E5E7EB; padding:2px 10px; border-radius:20px; font-size:12px; }
+    .product-weight { font-weight:700; color:#DC2626; }
+    .actions { display:flex; gap:6px; }
+    .edit-btn, .del-btn { background:none; border:none; cursor:pointer; padding:6px 10px; border-radius:30px; font-size:15px; }
+    .edit-btn { color:#2563EB; } .del-btn { color:#EF4444; }
+    .stats-row { display:flex; gap:12px; margin:16px 0; }
+    .stat-card { background:#F3F4F6; border-radius:20px; padding:16px 12px; text-align:center; flex:1; }
+    .stat-value { font-size:26px; font-weight:800; color:#1E3A8A; }
+    .stat-label { font-size:11px; color:#6B7280; margin-top:4px; font-weight:500; }
+    .util-bar { background:#E5E7EB; border-radius:30px; height:12px; overflow:hidden; margin:12px 0; }
+    .util-fill { background:linear-gradient(90deg, #10B981, #3B82F6); height:100%; width:0%; transition:width 0.5s; border-radius:30px; }
+    .container-options { display:flex; gap:10px; margin:16px 0; flex-wrap:wrap; }
+    .cont-opt { background:white; border:2px solid #E5E7EB; border-radius:24px; padding:14px 10px; flex:1; cursor:pointer; text-align:center; font-size:13px; }
+    .cont-opt.recommend { border-color:#10B981; background:#F0FDF4; }
+    .badge-rec { background:#10B981; color:white; font-size:10px; border-radius:30px; padding:2px 12px; display:inline-block; margin-bottom:4px; font-weight:700; }
+    .viz-container { width:100%; height:540px; background:#0A0F1C; border-radius:24px; overflow:hidden; position:relative; margin-top:8px; border:1px solid #2D3A5E; cursor:grab; }
+    .viz-container:active { cursor:grabbing; }
+    .viz-container.pointer-cursor { cursor:pointer; }
+    .truck-tag { position:absolute; top:14px; left:14px; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); padding:6px 16px; border-radius:40px; color:white; font-size:11px; z-index:10; pointer-events:none; font-weight:500; }
+    .cargo-tooltip { position:absolute; pointer-events:none; z-index:20; background:rgba(15,23,42,0.94); backdrop-filter:blur(8px); color:#F1F5F9; padding:10px 14px; border-radius:12px; font-size:12px; font-weight:500; white-space:nowrap; border:1px solid rgba(255,255,255,0.2); opacity:0; transform:translate(-50%,-120%); transition:opacity 0.15s; display:flex; align-items:center; gap:8px; }
+    .cargo-tooltip.visible { opacity:1; }
+    .cargo-info-panel { position:absolute; z-index:20; background:rgba(15,23,42,0.96); backdrop-filter:blur(12px); color:#F1F5F9; padding:18px 22px; border-radius:18px; border:1px solid rgba(255,255,255,0.25); opacity:0; transform:translateY(8px); transition:0.25s; pointer-events:auto; min-width:240px; font-size:12px; }
+    .cargo-info-panel.visible { opacity:1; transform:translateY(0); }
+    .cargo-info-panel .info-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; font-weight:700; font-size:15px; border-bottom:1px solid rgba(255,255,255,0.2); padding-bottom:8px; }
+    .cargo-info-panel .info-dot { width:14px; height:14px; border-radius:50%; border:2px solid rgba(255,255,255,0.6); }
+    .cargo-info-panel .info-row { display:flex; justify-content:space-between; padding:4px 0; }
+    .cargo-info-panel .info-row span:first-child { color:#94A3B8; }
+    .cargo-info-panel .info-row span:last-child { font-weight:600; font-family:monospace; }
+    .btn-close-info { position:absolute; top:10px; right:12px; background:rgba(255,255,255,0.1); border:none; color:#CBD5E1; cursor:pointer; width:28px; height:28px; border-radius:50%; font-size:14px; display:flex; align-items:center; justify-content:center; }
+    .info-panel { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:14px; }
+    .info-item { background:#F3F4F6; border-radius:20px; padding:14px 10px; text-align:center; font-size:12px; }
+    .info-item strong { display:block; font-size:17px; color:#1E3A8A; font-weight:800; }
+    .controls-bar { display:flex; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px; align-items:center; }
+    .ctrl-btn { background:#1F2937; color:white; border:none; width:40px; height:40px; border-radius:30px; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; }
+    .ctrl-btn:hover { background:#2563EB; }
+    .ctrl-btn.active { background:#10B981; }
+    @media (max-width:640px) { .info-panel { grid-template-columns:1fr 1fr; } .viz-container { height:380px; } }
+    .toast { position:fixed; bottom:28px; right:28px; background:#1F2937; color:white; padding:12px 24px; border-radius:40px; z-index:2000; box-shadow:0 6px 20px rgba(0,0,0,0.3); font-size:13px; animation:slideIn 0.35s; }
+    @keyframes slideIn { from { transform:translateY(30px); opacity:0; } }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <div class="header-left">
+      <img class="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/%E5%BA%97%E9%93%BALOGO111-removebg-preview-NfLFdlWgRcZ7mMMS1BxQLENpjPHxCb.png" alt="店铺LOGO" crossorigin="anonymous">
+      <div class="header-text">
+        <h1 id="mainTitle"><i class="fas fa-layer-group"></i> 集装箱装载3D · 真实物理堆叠</h1>
+        <p id="mainSubtitle">重下轻上 · 从车头逐层填满 · 零悬空堆叠 · 点击货物查看详情</p>
+      </div>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" data-lang="zh">中文</button>
+      <button class="lang-btn" data-lang="en">English</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="card">
+      <div class="card-title" id="cargoMgmtTitle"><i class="fas fa-boxes-stacked"></i> 货物管理</div>
+      <div class="input-group"><label id="prodNameLabel">产品名称</label><input type="text" id="prodName" placeholder="例: 重型电机"></div>
+      <div class="input-group">
+        <label id="dimsLabel">尺寸 (cm) 长 × 宽 × 高</label>
+        <div class="dim-grid">
+          <div><input type="number" id="len" value="70" step="0.1"><div id="lenUnit">长</div></div>
+          <div><input type="number" id="wid" value="50" step="0.1"><div id="widUnit">宽</div></div>
+          <div><input type="number" id="hei" value="45" step="0.1"><div id="heiUnit">高</div></div>
+        </div>
+      </div>
+      <div class="input-group"><label id="weightLabel">单件重量 (kg)</label><input type="number" id="wgt" value="85" step="0.1"></div>
+      <div class="input-group"><label id="qtyLabel">数量</label><input type="number" id="qty" value="3" step="1"></div>
+      <div class="volume-badge"><i class="fas fa-cube"></i> <span id="singleVolText">单件体积</span>: <span id="singleVol">0.158</span> CBM | <span id="singleWgtText">单重</span>: <span id="singleWgt">85</span> kg</div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="addBtn"><i class="fas fa-plus"></i> <span id="addBtnText">添加</span></button>
+        <button class="btn btn-secondary" id="importExcelBtn"><i class="fas fa-file-import"></i> <span id="importBtnText">导入箱单Excel</span></button>
+        <button class="btn btn-outline" id="resetAllBtn"><i class="fas fa-trash-alt"></i> <span id="resetBtnText">清空</span></button>
+        <button class="btn btn-outline" id="backupBtn"><i class="fas fa-download"></i> <span id="backupBtnText">备份</span></button>
+        <button class="btn btn-outline" id="restoreBtn"><i class="fas fa-upload"></i> <span id="restoreBtnText">恢复</span></button>
+        <input type="file" id="restoreFile" accept=".json" style="display:none">
+        <input type="file" id="importExcelFile" accept=".xlsx,.xls,.csv" style="display:none">
+      </div>
+      <div class="product-list" id="productListContainer"></div>
+      <div style="margin-top:12px; background:#FEF9C3; border-radius:16px; padding:12px; font-size:12px; color:#92400E;" id="logicHint"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="statsTitle"><i class="fas fa-chart-pie"></i> 装载统计与推荐</div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-value" id="totalQty">0</div><div class="stat-label" id="totalQtyLabel">总件数</div></div>
+        <div class="stat-card"><div class="stat-value" id="totalVol">0.00</div><div class="stat-label" id="totalVolLabel">总体积 CBM</div></div>
+        <div class="stat-card"><div class="stat-value" id="totalWgt">0.0</div><div class="stat-label" id="totalWgtLabel">总重 kg</div></div>
+        <div class="stat-card"><div class="stat-value" id="loadedCount">0</div><div class="stat-label" id="loadedLabel">已装载件数</div></div>
+      </div>
+      <div class="util-bar"><div class="util-fill" id="utilFillBar"></div></div>
+      <div style="font-size:12px; color:#6B7280; text-align:right;" id="utilText">利用率 0%</div>
+      <div class="container-options" id="contOptions"></div>
+      <div class="button-group">
+        <button class="btn btn-secondary" id="refresh3DBtn"><i class="fas fa-sync-alt"></i> <span id="refreshBtnText">刷新3D装柜</span></button>
+        <button class="btn btn-outline" id="exportExcelBtn"><i class="fas fa-file-excel"></i> <span id="exportBtnText">导出Excel</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:20px;">
+    <div class="controls-bar">
+      <div><i class="fas fa-cube"></i> <strong id="vizTitle">3D 实景装柜</strong> <span style="font-size:12px; margin-left:8px; color:#6B7280;" id="vizDesc">| 暖色=重货 冷色=轻货 | 点击查看支撑</span></div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="containerTypeSelect" style="width:155px; border-radius:40px; padding:10px 12px; font-weight:600;">
+          <option value="20GP">20GP (28CBM)</option>
+          <option value="40GP">40GP (48CBM)</option>
+          <option value="40HQ" selected>40HQ (68CBM)</option>
+        </select>
+        <button class="ctrl-btn" id="rotateCamBtn"><i class="fas fa-sync-alt"></i></button>
+        <button class="ctrl-btn" id="zoomInBtn"><i class="fas fa-search-plus"></i></button>
+        <button class="ctrl-btn" id="zoomOutBtn"><i class="fas fa-search-minus"></i></button>
+        <button class="ctrl-btn" id="resetCamBtn"><i class="fas fa-home"></i></button>
+      </div>
+    </div>
+    <div id="threeCanvas" class="viz-container">
+      <div class="truck-tag" id="truckTagText"><i class="fas fa-truck-moving"></i> 车头方向 · 严密铺满 · 零悬空</div>
+      <div class="cargo-tooltip" id="cargoTooltip"><span id="ttColorDot" style="width:10px;height:10px;border-radius:50%;"></span><span id="ttText"></span></div>
+      <div class="cargo-info-panel" id="cargoInfoPanel">
+        <button class="btn-close-info" id="btnCloseInfo">✕</button>
+        <div class="info-header"><span class="info-dot" id="infoDot"></span><span id="infoName">-</span></div>
+        <div class="info-row"><span id="infoDimsLabel">📏 尺寸</span><span id="infoDims">-</span></div>
+        <div class="info-row"><span id="infoWeightLabel">⚖️ 重量</span><span id="infoWeight">-</span></div>
+        <div class="info-row"><span id="infoVolLabel">📦 体积</span><span id="infoVol">-</span></div>
+        <div class="info-row"><span id="infoHeightLabel">⬆️ 离地高度</span><span id="infoHeight">-</span></div>
+        <div class="info-row"><span id="infoDistLabel">📍 距车头</span><span id="infoDistFront">-</span></div>
+        <div class="info-row"><span id="infoSupportLabel">🛡️ 支撑</span><span id="infoSupport">-</span></div>
+      </div>
+    </div>
+    <div class="info-panel">
+      <div class="info-item"><div id="infoContainerLabel">集装箱</div><strong id="infoType">40HQ</strong></div>
+      <div class="info-item"><div id="infoMaxVolLabel">最大容积</div><strong id="infoMaxVol">68</strong> CBM</div>
+      <div class="info-item"><div id="infoUsedVolLabel">已用体积</div><strong id="infoUsedVol">0.00</strong> CBM</div>
+      <div class="info-item"><div id="infoUtilLabel">利用率</div><strong id="infoUtil">0%</strong></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const i18n = {
+  zh: {
+    mainTitle: '集装箱装载3D · 真实物理堆叠',
+    mainSubtitle: '重下轻上 · 从车头逐层填满 · 零悬空堆叠 · 点击货物查看详情',
+    cargoMgmtTitle: '货物管理',
+    prodNameLabel: '产品名称', prodNamePlaceholder: '例: 重型电机',
+    dimsLabel: '尺寸 (cm) 长 × 宽 × 高', lenUnit: '长', widUnit: '宽', heiUnit: '高',
+    weightLabel: '单件重量 (kg)', qtyLabel: '数量',
+    singleVolText: '单件体积', singleWgtText: '单重',
+    addBtnText: '添加', resetBtnText: '清空', backupBtnText: '备份', restoreBtnText: '恢复',
+    importBtnText: '导入箱单Excel',
+    toastImported: '📥 箱单导入成功，共识别',
+    alertImportEmpty: '未能从该文件中识别出有效的货物数据，请检查箱单格式（需包含 长/宽/高/数量 等列）',
+    alertImportFail: '箱单解析失败，请确认文件为有效的 Excel/CSV 箱单',
+    importItemsUnit: '条货物',
+    emptyProductList: '📦 暂无货物，请添加',
+    logicHint: '装柜逻辑：按单重降序，从车头地板开始扫描，货物底面必须完全由下方支撑，优先填满底层前部再向后、向上生长。',
+    statsTitle: '装载统计与推荐',
+    totalQtyLabel: '总件数', totalVolLabel: '总体积 CBM', totalWgtLabel: '总重 kg', loadedLabel: '已装载件数',
+    utilizationText: '利用率',
+    refreshBtnText: '刷新3D装柜', exportBtnText: '导出Excel',
+    vizTitle: '3D 实景装柜', vizDesc: '| 暖色=重货 冷色=轻货 | 点击查看支撑',
+    truckTag: '车头方向 · 严密铺满 · 零悬空',
+    infoDimsLabel: '📏 尺寸', infoWeightLabel: '⚖️ 重量', infoVolLabel: '📦 体积',
+    infoHeightLabel: '⬆️ 离地高度', infoDistLabel: '📍 距车头', infoSupportLabel: '🛡️ 支撑',
+    supportFloor: '地板 (贴地)', supportUpper: '下方货物支撑 (高度',
+    infoContainerLabel: '集装箱', infoMaxVolLabel: '最大容积', infoUsedVolLabel: '已用体积', infoUtilLabel: '利用率',
+    interactionHint: '交互提示：悬停查看名称重量 | 点击查看完整详情 | 按Esc或✕取消选中',
+    alertFillAll: '请填写有效尺寸/重量/数量 (>0)',
+    alertSizeExceed: '货物尺寸超出集装箱限制！最大: 长',
+    confirmClear: '确认清空所有货物数据？',
+    toastAdded: '已添加',
+    toastRefreshed: '3D装柜刷新 ✓ 装载',
+    toastExcel: '📊 Excel 已导出',
+    toastBackup: '💾 备份已保存',
+    toastRestore: '📥 恢复成功',
+    alertNoData: '无数据可导出',
+    alertInvalidFile: '无效备份文件',
+    alertParseFail: '解析失败',
+    recommendBadge: '推荐',
+    editPrompt: { name:'产品名称', l:'长度(cm)', w:'宽度(cm)', h:'高度(cm)', weight:'单重(kg)', qty:'数量' }
+  },
+  en: {
+    mainTitle: 'Container Loading 3D · Physical Stacking',
+    mainSubtitle: 'Heavy bottom · Front to back · Zero floating · Click cargo for details',
+    cargoMgmtTitle: 'Cargo Management',
+    prodNameLabel: 'Product Name', prodNamePlaceholder: 'e.g. Heavy Motor',
+    dimsLabel: 'Dimensions (cm) L × W × H', lenUnit: 'L', widUnit: 'W', heiUnit: 'H',
+    weightLabel: 'Unit Weight (kg)', qtyLabel: 'Quantity',
+    singleVolText: 'Unit Volume', singleWgtText: 'Unit Weight',
+    addBtnText: 'Add', resetBtnText: 'Clear', backupBtnText: 'Backup', restoreBtnText: 'Restore',
+    importBtnText: 'Import Packing List',
+    toastImported: '📥 Packing list imported, detected',
+    alertImportEmpty: 'No valid cargo data found in this file. Please check the packing list format (must include L/W/H/Qty columns).',
+    alertImportFail: 'Failed to parse packing list. Please make sure the file is a valid Excel/CSV.',
+    importItemsUnit: 'items',
+    emptyProductList: '📦 No cargo, please add',
+    logicHint: 'Loading logic: sorted by weight desc, scan from front floor, bottom fully supported, fill front first then back & up.',
+    statsTitle: 'Load Statistics & Recommendation',
+    totalQtyLabel: 'Total Qty', totalVolLabel: 'Total Vol CBM', totalWgtLabel: 'Total Weight kg', loadedLabel: 'Loaded Qty',
+    utilizationText: 'Utilization',
+    refreshBtnText: 'Refresh 3D', exportBtnText: 'Export Excel',
+    vizTitle: '3D Live View', vizDesc: '| Warm=Heavy Cool=Light | Click for support',
+    truckTag: 'Front direction · Fully filled bottom · No floating',
+    infoDimsLabel: '📏 Dimensions', infoWeightLabel: '⚖️ Weight', infoVolLabel: '📦 Volume',
+    infoHeightLabel: '⬆️ Height', infoDistLabel: '📍 Dist from front', infoSupportLabel: '🛡️ Support',
+    supportFloor: 'Floor (ground)', supportUpper: 'Supported by cargo below (height ',
+    infoContainerLabel: 'Container', infoMaxVolLabel: 'Max Volume', infoUsedVolLabel: 'Used Volume', infoUtilLabel: 'Utilization',
+    interactionHint: 'Interaction: Hover for name/weight | Click for details | Esc or ✕ to deselect',
+    alertFillAll: 'Please enter valid dimensions/weight/quantity (>0)',
+    alertSizeExceed: 'Cargo exceeds container limit! Max: L',
+    confirmClear: 'Clear all cargo data?',
+    toastAdded: 'Added',
+    toastRefreshed: '3D loading refreshed ✓ Loaded',
+    toastExcel: '📊 Excel exported',
+    toastBackup: '💾 Backup saved',
+    toastRestore: '📥 Restore successful',
+    alertNoData: 'No data to export',
+    alertInvalidFile: 'Invalid backup file',
+    alertParseFail: 'Parse failed',
+    recommendBadge: 'Recommended',
+    editPrompt: { name:'Product name', l:'Length(cm)', w:'Width(cm)', h:'Height(cm)', weight:'Unit Weight(kg)', qty:'Quantity' }
+  }
+};
+let currentLang = 'zh';
+const t = (key) => i18n[currentLang][key] || key;
+
+function updateAllTexts() {
+  document.title = t('mainTitle');
+  document.getElementById('mainTitle').innerHTML = `<i class="fas fa-layer-group"></i> ${t('mainTitle')}`;
+  document.getElementById('mainSubtitle').textContent = t('mainSubtitle');
+  document.getElementById('cargoMgmtTitle').innerHTML = `<i class="fas fa-boxes-stacked"></i> ${t('cargoMgmtTitle')}`;
+  document.getElementById('prodNameLabel').textContent = t('prodNameLabel');
+  document.getElementById('prodName').placeholder = t('prodNamePlaceholder');
+  document.getElementById('dimsLabel').textContent = t('dimsLabel');
+  document.getElementById('lenUnit').textContent = t('lenUnit');
+  document.getElementById('widUnit').textContent = t('widUnit');
+  document.getElementById('heiUnit').textContent = t('heiUnit');
+  document.getElementById('weightLabel').textContent = t('weightLabel');
+  document.getElementById('qtyLabel').textContent = t('qtyLabel');
+  document.getElementById('singleVolText').textContent = t('singleVolText');
+  document.getElementById('singleWgtText').textContent = t('singleWgtText');
+  document.getElementById('addBtnText').textContent = t('addBtnText');
+  document.getElementById('importBtnText').textContent = t('importBtnText');
+  document.getElementById('resetBtnText').textContent = t('resetBtnText');
+  document.getElementById('backupBtnText').textContent = t('backupBtnText');
+  document.getElementById('restoreBtnText').textContent = t('restoreBtnText');
+  document.getElementById('statsTitle').innerHTML = `<i class="fas fa-chart-pie"></i> ${t('statsTitle')}`;
+  document.getElementById('totalQtyLabel').textContent = t('totalQtyLabel');
+  document.getElementById('totalVolLabel').textContent = t('totalVolLabel');
+  document.getElementById('totalWgtLabel').textContent = t('totalWgtLabel');
+  document.getElementById('loadedLabel').textContent = t('loadedLabel');
+  document.getElementById('refreshBtnText').textContent = t('refreshBtnText');
+  document.getElementById('exportBtnText').textContent = t('exportBtnText');
+  document.getElementById('vizTitle').textContent = t('vizTitle');
+  document.getElementById('vizDesc').textContent = t('vizDesc');
+  document.getElementById('truckTagText').innerHTML = `<i class="fas fa-truck-moving"></i> ${t('truckTag')}`;
+  document.getElementById('infoDimsLabel').textContent = t('infoDimsLabel');
+  document.getElementById('infoWeightLabel').textContent = t('infoWeightLabel');
+  document.getElementById('infoVolLabel').textContent = t('infoVolLabel');
+  document.getElementById('infoHeightLabel').textContent = t('infoHeightLabel');
+  document.getElementById('infoDistLabel').textContent = t('infoDistLabel');
+  document.getElementById('infoSupportLabel').textContent = t('infoSupportLabel');
+  document.getElementById('infoContainerLabel').textContent = t('infoContainerLabel');
+  document.getElementById('infoMaxVolLabel').textContent = t('infoMaxVolLabel');
+  document.getElementById('infoUsedVolLabel').textContent = t('infoUsedVolLabel');
+  document.getElementById('infoUtilLabel').textContent = t('infoUtilLabel');
+  document.getElementById('logicHint').innerHTML = `<i class="fas fa-info-circle"></i> ${t('logicHint')}`;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === currentLang));
+  renderProductList();
+  renderContainerOptions();
+}
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentLang = btn.dataset.lang;
+    updateAllTexts();
+    refresh3DScene();
+  });
+});
+
+const CONTAINERS = {
+  '20GP': { name:'20GP', length:589, width:235, height:239, maxCBM:28, color:0x3B82F6 },
+  '40GP': { name:'40GP', length:1203, width:235, height:239, maxCBM:48, color:0x10B981 },
+  '40HQ': { name:'40HQ', length:1203, width:235, height:269, maxCBM:68, color:0xEF4444 }
+};
+let currentContainer = '40HQ';
+let products = [];
+let scene, camera, renderer, controls, containerGroup, truckGroup;
+let allCargoMeshes = [];
+let isAutoRotate = false;
+
+const COLOR_PALETTE = [0xE63946, 0xF4845F, 0xF7A53B, 0xF9C74F, 0x8AC926, 0x43AA8B, 0x4D9DE0, 0x5773C4, 0x6C63A8, 0x8B7DA8];
+
+const prodNameInp = document.getElementById('prodName');
+const lenInp = document.getElementById('len');
+const widInp = document.getElementById('wid');
+const heiInp = document.getElementById('hei');
+const wgtInp = document.getElementById('wgt');
+const qtyInp = document.getElementById('qty');
+const addBtn = document.getElementById('addBtn');
+const resetAllBtn = document.getElementById('resetAllBtn');
+const refreshBtn = document.getElementById('refresh3DBtn');
+const exportBtn = document.getElementById('exportExcelBtn');
+const containerSelect = document.getElementById('containerTypeSelect');
+const productListDiv = document.getElementById('productListContainer');
+const totalQtySpan = document.getElementById('totalQty');
+const totalVolSpan = document.getElementById('totalVol');
+const totalWgtSpan = document.getElementById('totalWgt');
+const loadedCountSpan = document.getElementById('loadedCount');
+const utilFillBar = document.getElementById('utilFillBar');
+const utilText = document.getElementById('utilText');
+const contOptionsDiv = document.getElementById('contOptions');
+const infoType = document.getElementById('infoType');
+const infoMaxVol = document.getElementById('infoMaxVol');
+const infoUsedVol = document.getElementById('infoUsedVol');
+const infoUtil = document.getElementById('infoUtil');
+const singleVolSpan = document.getElementById('singleVol');
+const singleWgtSpan = document.getElementById('singleWgt');
+const backupBtn = document.getElementById('backupBtn');
+const restoreBtn = document.getElementById('restoreBtn');
+const restoreFile = document.getElementById('restoreFile');
+const importExcelBtn = document.getElementById('importExcelBtn');
+const importExcelFile = document.getElementById('importExcelFile');
+const cargoTooltip = document.getElementById('cargoTooltip');
+const cargoInfoPanel = document.getElementById('cargoInfoPanel');
+const btnCloseInfo = document.getElementById('btnCloseInfo');
+
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let hoveredMesh = null;
+let selectedMesh = null;
+let mouseDownPos = new THREE.Vector2();
+let mouseUpPos = new THREE.Vector2();
+const CLICK_THRESHOLD = 5;
+
+function updateSingleVol() {
+  let l=parseFloat(lenInp.value)||0, w=parseFloat(widInp.value)||0, h=parseFloat(heiInp.value)||0;
+  singleVolSpan.textContent = ((l*w*h)/1000000).toFixed(4);
+  singleWgtSpan.textContent = (parseFloat(wgtInp.value)||0).toFixed(1);
+}
+[lenInp,widInp,heiInp,wgtInp].forEach(i=>i.addEventListener('input',updateSingleVol));
+
+function showToast(msg) {
+  const el = document.createElement('div'); el.className='toast'; el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='0.4s'; setTimeout(()=>el.remove(),400); },2200);
+}
+
+function assignColors() {
+  if(!products.length) return;
+  const sorted = [...products].sort((a,b)=>b.weight-a.weight);
+  const uniqueWeights = [...new Set(sorted.map(p=>p.weight))].sort((a,b)=>b-a);
+  products.forEach(p=>{ const rank = uniqueWeights.indexOf(p.weight); p.colorHex = COLOR_PALETTE[Math.min(rank, COLOR_PALETTE.length-1)]; });
+}
+
+function updateStats() {
+  let tQ=0, tV=0, tW=0;
+  products.forEach(p=>{ tQ+=p.qty; tV+=(p.l*p.w*p.h/1000000)*p.qty; tW+=p.weight*p.qty; });
+  totalQtySpan.textContent = tQ;
+  totalVolSpan.textContent = tV.toFixed(2);
+  totalWgtSpan.textContent = tW.toFixed(1);
+  const spec = CONTAINERS[currentContainer];
+  const util = tV>0 ? Math.min(100, (tV/spec.maxCBM)*100) : 0;
+  utilFillBar.style.width = `${util}%`;
+  utilText.textContent = `${t('utilizationText')} ${util.toFixed(1)}%`;
+  infoUsedVol.textContent = tV.toFixed(2);
+  infoUtil.textContent = `${util.toFixed(1)}%`;
+  infoType.textContent = spec.name;
+  infoMaxVol.textContent = spec.maxCBM;
+  assignColors();
+  renderProductList();
+  renderContainerOptions();
+}
+
+function renderProductList() {
+  if(!products.length) {
+    productListDiv.innerHTML = `<div style="text-align:center;padding:32px;color:#9CA3AF;">${t('emptyProductList')}</div>`;
+    return;
+  }
+  let html = '';
+  products.forEach((p,idx)=>{
+    const vol = (p.l*p.w*p.h/1000000).toFixed(3);
+    html += `<div class="product-card">
+      <div class="product-info">
+        <span class="product-color-dot" style="background:#${new THREE.Color(p.colorHex).getHexString()};"></span>
+        <span class="product-name">${escapeHtml(p.name)}</span>
+        <span class="product-dims">${p.l}×${p.w}×${p.h}</span>
+        <span class="product-weight">${p.weight}kg ×${p.qty}</span>
+        <span style="color:#2563EB;">${(p.qty*vol).toFixed(2)}CBM</span>
+      </div>
+      <div class="actions">
+        <button class="edit-btn" data-idx="${idx}"><i class="fas fa-edit"></i></button>
+        <button class="del-btn" data-idx="${idx}"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`;
+  });
+  productListDiv.innerHTML = html;
+  document.querySelectorAll('.edit-btn').forEach(b=>b.onclick=()=>editProduct(parseInt(b.dataset.idx)));
+  document.querySelectorAll('.del-btn').forEach(b=>b.onclick=()=>deleteProduct(parseInt(b.dataset.idx)));
+}
+function escapeHtml(s){ return s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]); }
+
+function editProduct(idx){
+  const p=products[idx]; const pr = t('editPrompt');
+  const nn=prompt(pr.name, p.name); if(nn) p.name=nn;
+  const nl=parseFloat(prompt(pr.l, p.l)); if(!isNaN(nl)&&nl>0) p.l=nl;
+  const nw=parseFloat(prompt(pr.w, p.w)); if(!isNaN(nw)&&nw>0) p.w=nw;
+  const nh=parseFloat(prompt(pr.h, p.h)); if(!isNaN(nh)&&nh>0) p.h=nh;
+  const nwt=parseFloat(prompt(pr.weight, p.weight)); if(!isNaN(nwt)&&nwt>0) p.weight=nwt;
+  const nq=parseInt(prompt(pr.qty, p.qty)); if(!isNaN(nq)&&nq>0) p.qty=nq;
+  clearSelection(); updateStats(); refresh3DScene();
+}
+function deleteProduct(idx){ products.splice(idx,1); clearSelection(); updateStats(); refresh3DScene(); }
+
+function addProduct(){
+  const name = prodNameInp.value.trim() || (currentLang==='zh'?'货物':'Cargo');
+  const l=parseFloat(lenInp.value), w=parseFloat(widInp.value), h=parseFloat(heiInp.value);
+  const weight=parseFloat(wgtInp.value), qty=parseInt(qtyInp.value);
+  if(isNaN(l)||isNaN(w)||isNaN(h)||isNaN(weight)||isNaN(qty)||l<=0||w<=0||h<=0||weight<=0||qty<=0){
+    alert(t('alertFillAll')); return;
+  }
+  const spec=CONTAINERS[currentContainer];
+  if(l>spec.length||w>spec.width||h>spec.height){
+    alert(`${t('alertSizeExceed')}${spec.length}cm ${t('widUnit')}${spec.width}cm ${t('heiUnit')}${spec.height}cm`); return;
+  }
+  products.push({ id:Date.now(), name, l, w, h, weight, qty, colorHex:0x888888 });
+  updateStats(); refresh3DScene();
+  showToast(`${t('toastAdded')} ${name} ×${qty}`);
+}
+addBtn.onclick=addProduct;
+resetAllBtn.onclick=()=>{ if(confirm(t('confirmClear'))){ products=[]; clearSelection(); updateStats(); refresh3DScene(); } };
+
+function renderContainerOptions(){
+  const tV = products.reduce((s,p)=>s+(p.l*p.w*p.h/1000000)*p.qty,0);
+  let html='';
+  for(const [key,spec] of Object.entries(CONTAINERS)){
+    const util = tV>0 ? (tV/spec.maxCBM)*100 : 0;
+    const rec = (util>50 && util<=100 && tV>0);
+    html+=`<div class="cont-opt ${rec?'recommend':''}" data-type="${key}">
+      ${rec?`<div class="badge-rec">${t('recommendBadge')}</div>`:''}
+      <strong>${spec.name}</strong><br><span>${spec.maxCBM} CBM</span><br>
+      <span>${t('utilizationText')} ${util.toFixed(1)}%</span>
+    </div>`;
+  }
+  contOptionsDiv.innerHTML=html;
+  document.querySelectorAll('.cont-opt').forEach(el=>el.onclick=()=>{
+    currentContainer=el.dataset.type; containerSelect.value=currentContainer;
+    clearSelection(); updateStats(); refresh3DScene();
+  });
+}
+containerSelect.onchange=(e)=>{ currentContainer=e.target.value; clearSelection(); updateStats(); refresh3DScene(); };
+
+function generatePlacements(spec, productList) {
+  const items = [];
+  productList.forEach(prod => {
+    for (let i=0; i<prod.qty; i++) items.push({ l:Math.round(prod.l), w:Math.round(prod.w), h:Math.round(prod.h), weight:prod.weight, color:prod.colorHex, name:prod.name, productId:prod.id });
+  });
+  items.sort((a,b)=>b.weight-a.weight || (b.l*b.w*b.h)-(a.l*a.w*a.h));
+  const W=spec.width, L=spec.length, H=spec.height;
+  const grid = Array.from({length:W},()=>new Float32Array(L));
+  const placements = [];
+  for(const item of items) {
+    const orientations = [{l:item.l,w:item.w,h:item.h},{l:item.w,w:item.l,h:item.h}];
+    let placed = false;
+    for(const orient of orientations) {
+      if(orient.l>L||orient.w>W||orient.h>H) continue;
+      for(let z=0; z<=L-orient.l; z++) {
+        let found = false;
+        for(let x=0; x<=W-orient.w; x++) {
+          const baseH = grid[x][z];
+          let flat = true;
+          for(let dx=0; dx<orient.w && flat; dx++) for(let dz=0; dz<orient.l && flat; dz++) if(grid[x+dx][z+dz]!==baseH) flat=false;
+          if(flat && baseH+orient.h <= H) {
+            for(let dx=0; dx<orient.w; dx++) for(let dz=0; dz<orient.l; dz++) grid[x+dx][z+dz] = baseH+orient.h;
+            placements.push({
+              l:orient.l, w:orient.w, h:orient.h,
+              posX: x-W/2+orient.w/2, posY: baseH+orient.h/2, posZ: z-L/2+orient.l/2,
+              color:item.color, name:item.name, weight:item.weight,
+              distFromFront: z, heightFromBottom: baseH,
+              support: baseH===0 ? t('supportFloor') : `${t('supportUpper')}${baseH.toFixed(1)}cm)`
+            });
+            found = true; placed = true; break;
+          }
+        }
+        if(found) break;
+      }
+      if(placed) break;
+    }
+  }
+  return placements;
+}
+
+function refresh3DScene() {
+  if(containerGroup) scene.remove(containerGroup);
+  if(truckGroup) scene.remove(truckGroup);
+  containerGroup = new THREE.Group(); truckGroup = new THREE.Group();
+  const spec = CONTAINERS[currentContainer];
+  const boxGeo = new THREE.BoxGeometry(spec.width, spec.height, spec.length);
+  containerGroup.add(new THREE.Mesh(boxGeo, new THREE.MeshPhongMaterial({color:spec.color, transparent:true, opacity:0.08, side:THREE.DoubleSide})));
+  containerGroup.add(new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), new THREE.LineBasicMaterial({color:0xFFFFFF})));
+  containerGroup.position.set(0, spec.height/2, 0);
+  const cabGeo = new THREE.BoxGeometry(spec.width*0.8,220,180);
+  const truckMat = new THREE.MeshPhongMaterial({color:0x4B5563});
+  const cab = new THREE.Mesh(cabGeo, truckMat); cab.position.set(0,110,-spec.length/2-100);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(spec.width*0.7,130,140), truckMat); hood.position.set(0,75,-spec.length/2-180);
+  truckGroup.add(cab, hood);
+  const wheelGeo = new THREE.CylinderGeometry(32,32,28,16);
+  const wheelMat = new THREE.MeshPhongMaterial({color:0x111827});
+  [[-spec.width/2+50,32,-spec.length/2-120],[spec.width/2-50,32,-spec.length/2-120],[-spec.width/2+50,32,-spec.length/2-30],[spec.width/2-50,32,-spec.length/2-30]].forEach(p=>{
+    const wl = new THREE.Mesh(wheelGeo,wheelMat); wl.rotation.z=Math.PI/2; wl.position.set(p[0],p[1],p[2]); truckGroup.add(wl);
+  });
+  scene.add(truckGroup); scene.add(containerGroup);
+
+  allCargoMeshes.forEach(m=>{ scene.remove(m); m.geometry?.dispose(); m.material?.dispose(); });
+  allCargoMeshes = []; hoveredMesh = null; if(selectedMesh) selectedMesh=null;
+  cargoInfoPanel.classList.remove('visible');
+
+  const placements = generatePlacements(spec, products);
+  loadedCountSpan.textContent = placements.length;
+  placements.forEach(p=>{
+    const geo = new THREE.BoxGeometry(p.w, p.h, p.l);
+    const mat = new THREE.MeshPhongMaterial({color:p.color});
+    const cargo = new THREE.Mesh(geo, mat);
+    cargo.position.set(p.posX, p.posY, p.posZ);
+    cargo.castShadow = cargo.receiveShadow = true;
+    cargo.userData = {...p};
+    cargo.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:0x000000})));
+    scene.add(cargo);
+    allCargoMeshes.push(cargo);
+  });
+  updateStats();
+}
+
+function initThree() {
+  const container = document.getElementById('threeCanvas');
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x0A0F1C);
+  camera = new THREE.PerspectiveCamera(42, container.clientWidth/container.clientHeight, 1, 6000);
+  camera.position.set(850,580,1150);
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.shadowMap.enabled = true;
+  container.appendChild(renderer.domElement);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.target.set(0,180,0);
+  scene.add(new THREE.AmbientLight(0x404060,0.7));
+  const dir = new THREE.DirectionalLight(0xffffff,1.2); dir.position.set(400,800,600); dir.castShadow=true; scene.add(dir);
+  scene.add(new THREE.PointLight(0x557799,0.5)); scene.add(new THREE.PointLight(0xffaa66,0.35,0,0,-700));
+  refresh3DScene();
+  renderer.domElement.addEventListener('mousedown',e=>mouseDownPos.set(e.clientX,e.clientY));
+  renderer.domElement.addEventListener('mouseup',e=>{ if(mouseUpPos.set(e.clientX,e.clientY).distanceTo(mouseDownPos)<CLICK_THRESHOLD) handleClick(e); });
+  renderer.domElement.addEventListener('mousemove', handleHover);
+  function getIntersects(e){ const r=renderer.domElement.getBoundingClientRect(); mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); raycaster.setFromCamera(mouse,camera); return raycaster.intersectObjects(allCargoMeshes); }
+  function handleHover(e){
+    const ints = getIntersects(e);
+    if(ints.length && allCargoMeshes.includes(ints[0].object)){
+      const obj = ints[0].object;
+      if(hoveredMesh && hoveredMesh!==obj && hoveredMesh!==selectedMesh) resetMat(hoveredMesh);
+      hoveredMesh = obj;
+      if(obj!==selectedMesh){ obj.material.emissive?.set(0x222233); obj.children.forEach(c=>c.isLineSegments&&c.material.color.set(0x556677)); }
+      const ud = obj.userData;
+      document.getElementById('ttColorDot').style.background='#'+new THREE.Color(ud.color).getHexString();
+      document.getElementById('ttText').innerHTML = `<strong>${escapeHtml(ud.name)}</strong> ${ud.weight}kg ${ud.l}×${ud.w}×${ud.h}cm`;
+      cargoTooltip.classList.add('visible');
+      const r=renderer.domElement.getBoundingClientRect();
+      cargoTooltip.style.left=(e.clientX-r.left)+'px'; cargoTooltip.style.top=(e.clientY-r.top-18)+'px';
+      container.classList.add('pointer-cursor');
+    } else {
+      if(hoveredMesh && hoveredMesh!==selectedMesh) resetMat(hoveredMesh);
+      hoveredMesh=null; cargoTooltip.classList.remove('visible'); container.classList.remove('pointer-cursor');
+    }
+  }
+  function resetMat(m){ m.material.emissive?.set(0x000000); m.children.forEach(c=>c.isLineSegments&&c.material.color.set(0x000000)); }
+  function handleClick(e){
+    const ints = getIntersects(e);
+    if(ints.length && allCargoMeshes.includes(ints[0].object)){
+      const obj = ints[0].object;
+      if(selectedMesh && selectedMesh!==obj) resetMat(selectedMesh);
+      selectedMesh = obj;
+      obj.material.emissive?.set(0xffaa00); obj.material.emissiveIntensity=0.5;
+      obj.children.forEach(c=>c.isLineSegments&&c.material.color.set(0xFFD700));
+      const d=obj.userData;
+      document.getElementById('infoDot').style.background='#'+new THREE.Color(d.color).getHexString();
+      document.getElementById('infoName').textContent=d.name;
+      document.getElementById('infoDims').textContent=`${d.l}×${d.w}×${d.h}cm`;
+      document.getElementById('infoWeight').textContent=`${d.weight}kg`;
+      document.getElementById('infoVol').textContent=`${((d.l*d.w*d.h)/1000000).toFixed(4)}CBM`;
+      document.getElementById('infoHeight').textContent=`${d.heightFromBottom.toFixed(1)}cm`;
+      document.getElementById('infoDistFront').textContent=`${d.distFromFront.toFixed(1)}cm`;
+      document.getElementById('infoSupport').textContent=d.support;
+      const r=renderer.domElement.getBoundingClientRect();
+      cargoInfoPanel.style.left=Math.min(e.clientX-r.left+20, r.width-270)+'px';
+      cargoInfoPanel.style.top=Math.min(e.clientY-r.top-30, r.height-250)+'px';
+      cargoInfoPanel.classList.add('visible');
+    } else { clearSelection(); }
+  }
+  function clearSelection(){ if(selectedMesh) resetMat(selectedMesh); selectedMesh=null; cargoInfoPanel.classList.remove('visible'); }
+  btnCloseInfo.onclick=e=>{ e.stopPropagation(); clearSelection(); };
+  window.addEventListener('keydown',e=>{ if(e.key==='Escape') clearSelection(); });
+  document.getElementById('rotateCamBtn').onclick=function(){ isAutoRotate=!isAutoRotate; controls.autoRotate=isAutoRotate; this.classList.toggle('active',isAutoRotate); };
+  document.getElementById('zoomInBtn').onclick=()=>camera.position.multiplyScalar(0.92);
+  document.getElementById('zoomOutBtn').onclick=()=>camera.position.multiplyScalar(1.08);
+  document.getElementById('resetCamBtn').onclick=()=>{ camera.position.set(850,580,1150); controls.target.set(0,180,0); controls.update(); };
+  function animate(){ requestAnimationFrame(animate); controls.autoRotate=isAutoRotate; controls.update(); renderer.render(scene,camera); }
+  animate();
+  window.addEventListener('resize',()=>{ const w=container.clientWidth,h=container.clientHeight; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); });
+}
+refreshBtn.onclick=()=>{ clearSelection(); refresh3DScene(); };
+exportBtn.onclick=()=>{
+  if(!products.length){ alert(t('alertNoData')); return; }
+  const data = [['产品名称','长','宽','高','单重','数量','体积CBM','总重kg']];
+  products.forEach(p=>data.push([p.name,p.l,p.w,p.h,p.weight,p.qty,((p.l*p.w*p.h/1000000)*p.qty).toFixed(3),(p.weight*p.qty).toFixed(1)]));
+  const ws = XLSX.utils.aoa_to_sheet(data); ws['!cols']=Array(8).fill({wch:20});
+  XLSX.writeFile(XLSX.utils.book_new(XLSX.utils.book_append_sheet({SheetNames:['装载清单'],Sheets:{'装载清单':ws}},'装载清单')),`集装箱装载_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast(t('toastExcel'));
+};
+backupBtn.onclick=()=>{ const b=new Blob([JSON.stringify(products,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`cargo_backup_${Date.now()}.json`; a.click(); showToast(t('toastBackup')); };
+restoreBtn.onclick=()=>restoreFile.click();
+restoreFile.onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{ try{ const d=JSON.parse(ev.target.result); if(Array.isArray(d)){ products=d; updateAllTexts(); refresh3DScene(); showToast(t('toastRestore')); } else alert(t('alertInvalidFile')); }catch(ex){ alert(t('alertParseFail')); } }; r.readAsText(f); restoreFile.value=''; };
+
+/* ===== 新增：导入箱单 Excel/CSV 自动识别长宽高重量数量 ===== */
+function normHeader(s){ return String(s==null?'':s).toLowerCase().replace(/[\s\u00a0()（）.]/g,''); }
+function toNum(v){
+  if(v==null) return NaN;
+  if(typeof v==='number') return v;
+  const m=String(v).replace(/[^0-9.\-]/g,'');
+  return m===''?NaN:parseFloat(m);
+}
+function detectColumns(headerRow){
+  const idx={ name:-1, l:-1, w:-1, h:-1, unitW:-1, totalW:-1, qty:-1, cbm:-1 };
+  headerRow.forEach((cell,i)=>{
+    const h=normHeader(cell);
+    if(!h) return;
+    if(idx.name<0 && (h.includes('产品')||h.includes('名称')||h.includes('品名')||h.includes('productname')||h.includes('name')||h==='product')) idx.name=i;
+    if(idx.l<0 && (h.includes('长')||h.startsWith('length')||h==='lcm'||h==='l')) idx.l=i;
+    if(idx.w<0 && (h.includes('宽')||h.startsWith('width')||h==='wcm'||h==='w')) idx.w=i;
+    if(idx.h<0 && (h.includes('高')||h.startsWith('height')||h==='hcm'||h==='h')) idx.h=i;
+    if(idx.unitW<0 && (h.includes('单重')||h.includes('单件重')||h.includes('净重')||h.includes('unitweight')||h.includes('单箱重'))) idx.unitW=i;
+    if(idx.totalW<0 && (h.includes('总重')||h.includes('totalweight')||h.includes('grossweight')||h.includes('毛重'))) idx.totalW=i;
+    if(idx.qty<0 && (h.includes('数量')||h.includes('件数')||h.includes('箱数')||h.includes('qty')||h.includes('quantity')||h.includes('pcs')||h.includes('ctn'))) idx.qty=i;
+    if(idx.cbm<0 && (h.includes('体积')||h.includes('cbm')||h.includes('volume')||h.includes('方'))) idx.cbm=i;
+  });
+  return idx;
+}
+function scoreHeader(idx){ return [idx.l,idx.w,idx.h,idx.qty,idx.unitW,idx.totalW].filter(x=>x>=0).length; }
+
+function parsePackingRows(rows){
+  let bestRow=-1, bestIdx=null, bestScore=-1;
+  const scan=Math.min(rows.length,15);
+  for(let r=0;r<scan;r++){
+    const idx=detectColumns(rows[r]||[]);
+    const sc=scoreHeader(idx);
+    if(idx.l>=0&&idx.w>=0&&idx.h>=0 && sc>bestScore){ bestScore=sc; bestRow=r; bestIdx=idx; }
+  }
+  if(bestRow<0||!bestIdx) return [];
+  const idx=bestIdx;
+  const out=[];
+  for(let r=bestRow+1;r<rows.length;r++){
+    const row=rows[r]||[];
+    const l=toNum(row[idx.l]), w=toNum(row[idx.w]), h=toNum(row[idx.h]);
+    if(!(l>0)||!(w>0)||!(h>0)) continue;
+    let qty=idx.qty>=0?Math.round(toNum(row[idx.qty])):1;
+    if(!(qty>0)) qty=1;
+    let weight=idx.unitW>=0?toNum(row[idx.unitW]):NaN;
+    if(!(weight>0) && idx.totalW>=0){ const tw=toNum(row[idx.totalW]); if(tw>0) weight=tw/qty; }
+    if(!(weight>0)) weight=1;
+    let name=idx.name>=0?String(row[idx.name]==null?'':row[idx.name]).trim():'';
+    if(!name) name=(currentLang==='zh'?'货物':'Cargo')+'-'+(out.length+1);
+    out.push({ id:Date.now()+r+Math.random(), name, l, w, h, weight, qty, colorHex:0x888888 });
+  }
+  return out;
+}
+
+importExcelBtn.onclick=()=>importExcelFile.click();
+importExcelFile.onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+      const imported=parsePackingRows(rows);
+      if(!imported.length){ alert(t('alertImportEmpty')); return; }
+      products=imported;
+      updateStats(); refresh3DScene();
+      showToast(`${t('toastImported')} ${imported.length} ${t('importItemsUnit')}`);
+    }catch(ex){ console.log('[v0] import error', ex); alert(t('alertImportFail')); }
+  };
+  reader.readAsArrayBuffer(f);
+  importExcelFile.value='';
+};
+
+updateAllTexts();
+initThree();
+</script>
+</body>
+</html>
